@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Screen → Alpha</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    min-height: 100vh;
+    background: #1a1a1a;
+    color: #e8e8e8;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 20px;
+  }
+  h1 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #f5d442, #f5a623);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #888;
+    max-width: 440px;
+    text-align: center;
+    line-height: 1.5;
+    margin-bottom: 32px;
+  }
+  #dropzone {
+    width: 100%;
+    max-width: 480px;
+    height: 220px;
+    border: 2px dashed #444;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    background: rgba(255,255,255,0.02);
+  }
+  #dropzone.dragover {
+    border-color: #f5a623;
+    background: rgba(245,166,35,0.06);
+  }
+  #dropzone.dragover .drop-text { color: #f5a623; }
+  #dropzone.dragover svg { stroke: #f5a623; }
+  .drop-text { margin-top: 12px; font-size: 14px; color: #999; transition: color 0.2s; }
+  #fileInput { display: none; }
+
+  .spinner {
+    width: 32px; height: 32px;
+    border: 3px solid #333;
+    border-top: 3px solid #f5a623;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #result { display: none; width: 100%; max-width: 600px; flex-direction: column; align-items: center; gap: 24px; }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; width: 100%; }
+  .compare-label {
+    font-size: 11px; color: #666; text-transform: uppercase;
+    letter-spacing: 0.08em; margin-bottom: 8px; text-align: center;
+  }
+  .preview-box {
+    border-radius: 10px; overflow: hidden; aspect-ratio: 1;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .original-box { background: #000; }
+  .result-box {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='8' height='8' fill='%23e0e0e0'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%23e0e0e0'/%3E%3Crect x='8' width='8' height='8' fill='%23fff'/%3E%3Crect y='8' width='8' height='8' fill='%23fff'/%3E%3C/svg%3E");
+    background-size: 16px 16px;
+  }
+  .buttons { display: flex; gap: 12px; }
+  .btn-download {
+    padding: 12px 32px;
+    background: linear-gradient(135deg, #f5d442, #f5a623);
+    color: #1a1a1a; border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .btn-download:active { transform: scale(0.97); }
+  .btn-reset {
+    padding: 12px 24px;
+    background: rgba(255,255,255,0.08);
+    color: #ccc; border: 1px solid #333; border-radius: 10px;
+    font-size: 14px; cursor: pointer;
+  }
+  .info {
+    margin-top: 8px;
+    font-size: 12px;
+    color: #555;
+    max-width: 400px;
+    text-align: center;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+
+<h1>Screen → Alpha</h1>
+<p class="subtitle">
+  Убирает чёрный фон из PNG со свечениями, блёстками, бликами.
+  Яркость пикселей → прозрачность.
+</p>
+
+<div id="dropzone">
+  <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.5">
+    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+  </svg>
+  <p class="drop-text">Перетащи PNG сюда или нажми</p>
+</div>
+<input type="file" id="fileInput" accept="image/*">
+
+<div id="result">
+  <div class="compare">
+    <div>
+      <p class="compare-label">Было</p>
+      <div class="preview-box original-box"><img id="origImg"></div>
+    </div>
+    <div>
+      <p class="compare-label">Стало</p>
+      <div class="preview-box result-box"><img id="resultImg"></div>
+    </div>
+  </div>
+  <div class="buttons">
+    <button class="btn-download" onclick="download()">Скачать PNG</button>
+    <button class="btn-reset" onclick="reset()">Ещё файл</button>
+  </div>
+</div>
+
+<p class="info">Всё обрабатывается локально в браузере. Файлы никуда не загружаются.</p>
+
+<script>
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const resultDiv = document.getElementById('result');
+let currentFileName = '';
+let resultDataUrl = '';
+
+dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) return;
+  currentFileName = file.name;
+
+  // Show spinner
+  dropzone.innerHTML = '<div class="spinner"></div><p class="drop-text">Обработка...</p>';
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const img = new Image();
+    img.onload = function() {
+      processImage(img);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function processImage(img) {
+  const w = img.width, h = img.height;
+
+  // Read source pixels
+  const srcCanvas = document.createElement('canvas');
+  srcCanvas.width = w; srcCanvas.height = h;
+  const srcCtx = srcCanvas.getContext('2d');
+  srcCtx.drawImage(img, 0, 0);
+  const srcData = srcCtx.getImageData(0, 0, w, h);
+  const src = srcData.data;
+
+  // Process: brightness → alpha, un-premultiply RGB
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = w; outCanvas.height = h;
+  const outCtx = outCanvas.getContext('2d');
+  const outData = outCtx.createImageData(w, h);
+  const dst = outData.data;
+
+  for (let i = 0; i < src.length; i += 4) {
+    const r = src[i], g = src[i+1], b = src[i+2];
+    const alpha = Math.max(r, g, b);
+
+    if (alpha > 0) {
+      dst[i]   = Math.min(255, Math.round((r / alpha) * 255));
+      dst[i+1] = Math.min(255, Math.round((g / alpha) * 255));
+      dst[i+2] = Math.min(255, Math.round((b / alpha) * 255));
+    }
+    dst[i+3] = alpha;
+  }
+
+  outCtx.putImageData(outData, 0, 0);
+
+  // Trim transparent edges
+  const trimmed = trimCanvas(outCanvas);
+
+  // Show results
+  document.getElementById('origImg').src = srcCanvas.toDataURL('image/png');
+  resultDataUrl = trimmed.toDataURL('image/png');
+  document.getElementById('resultImg').src = resultDataUrl;
+
+  dropzone.style.display = 'none';
+  resultDiv.style.display = 'flex';
+}
+
+function trimCanvas(canvas) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const data = ctx.getImageData(0, 0, w, h).data;
+
+  let top = h, left = w, bottom = 0, right = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] > 2) {
+        if (y < top) top = y;
+        if (y > bottom) bottom = y;
+        if (x < left) left = x;
+        if (x > right) right = x;
+      }
+    }
+  }
+
+  if (top >= bottom || left >= right) return canvas;
+
+  const pad = 2;
+  top = Math.max(0, top - pad);
+  left = Math.max(0, left - pad);
+  bottom = Math.min(h - 1, bottom + pad);
+  right = Math.min(w - 1, right + pad);
+
+  const tw = right - left + 1, th = bottom - top + 1;
+  const trimmedCanvas = document.createElement('canvas');
+  trimmedCanvas.width = tw; trimmedCanvas.height = th;
+  trimmedCanvas.getContext('2d').drawImage(canvas, left, top, tw, th, 0, 0, tw, th);
+  return trimmedCanvas;
+}
+
+function download() {
+  const a = document.createElement('a');
+  a.href = resultDataUrl;
+  const base = currentFileName.replace(/\.[^.]+$/, '');
+  a.download = base + '_transparent.png';
+  a.click();
+}
+
+function reset() {
+  dropzone.style.display = '';
+  dropzone.innerHTML = `
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#666" stroke-width="1.5">
+      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+    </svg>
+    <p class="drop-text">Перетащи PNG сюда или нажми</p>`;
+  resultDiv.style.display = 'none';
+  fileInput.value = '';
+}
+</script>
+</body>
+</html>
