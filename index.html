@@ -194,6 +194,12 @@
     color: #333;
   }
 </style>
+<style id="typo-sweep">
+/* typography: balanced headings, no lone last words, readable line length */
+:where(h1,h2,h3,h4,h5,h6){text-wrap-style:balance}
+:where(p,li,dd,dt,figcaption,blockquote,td,th,summary,small,footer){text-wrap-style:pretty}
+:where(p,li,dd,blockquote){max-width:34em}
+</style>
 </head>
 <body>
 
@@ -205,7 +211,7 @@
   <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#555" stroke-width="1.5">
     <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"></path>
   </svg>
-  <p class="dz-text">Drop your PNG here or click to browse</p>
+  <p class="dz-text">Drop your PNG here or click to browse</p>
 </div>
 <input type="file" id="fileInput" accept="image/*">
 
@@ -230,7 +236,7 @@
 <!-- Guide -->
 <div class="guide">
   <button class="guide-toggle open" onclick="toggleGuide(this)">
-    <span class="arrow">▶</span> What is this &amp; how to use it
+    <span class="arrow">▶</span> What is this &amp; how to use it
   </button>
 
   <div class="guide-body open" id="guideBody">
@@ -238,90 +244,90 @@
     <h2>The problem</h2>
     <p>
       Many stock assets (sparkles, lens flares, glows, light leaks, bokeh) use
-      <strong>Screen</strong> or <strong>Add</strong> blending modes to look "transparent"
-      over other layers. This works great inside Illustrator, Photoshop, or After Effects.
+      <strong>Screen</strong> or <strong>Add</strong> blending modes to look “transparent”
+      over other layers. This works great inside Illustrator, Photoshop, or After Effects.
     </p>
     <p>
-      But when you export these assets as PNG, the blending mode is lost.
-      PNG files only store raw RGBA pixels — they don't carry blending instructions.
-      So the areas that <em>looked</em> transparent now become solid black, because
-      Screen blending treats black as "invisible" only in the context of a layer stack.
+      But when you export these assets as PNG, the blending mode is lost.
+      PNG files only store raw RGBA pixels — they don’t carry blending instructions.
+      So the areas that <em>looked</em> transparent now become solid black, because
+      Screen blending treats black as “invisible” only in the context of a layer stack.
     </p>
     <p>
-      If you paste that PNG into Figma and set it to Screen — sure, it looks fine on dark
-      backgrounds. But you can't use it on light backgrounds, in masks, or anywhere that
+      If you paste that PNG into Figma and set it to Screen — sure, it looks fine on dark
+      backgrounds. But you can’t use it on light backgrounds, in masks, or anywhere that
       needs <em>real</em> transparency.
     </p>
 
     <h2>The solution</h2>
     <p>
       This tool converts pixel brightness into actual alpha transparency. The math
-      is simple: for Screen blending, <code>black = invisible</code> and
-      <code>bright = visible</code>. So we set each pixel's opacity to its maximum
-      channel value — <code>alpha = max(R, G, B)</code> — and then un-premultiply
-      the RGB colors to recover the original hue at full opacity.
+      is simple: for Screen blending, <code>black = invisible</code> and
+      <code>bright = visible</code>. So we set each pixel’s opacity to its maximum
+      channel value — <code>alpha = max(R, G, B)</code> — and then un-premultiply
+      the RGB colors to recover the original hue at full opacity.
     </p>
     <p>
-      The result is a proper transparent PNG that works everywhere without any
+      The result is a proper transparent PNG that works everywhere without any
       blending modes.
     </p>
 
-    <h3>How to use</h3>
+    <h3>How to use</h3>
     <ol>
       <li>
         Open your vector asset (EPS, SVG, AI) in <strong>Illustrator</strong> or
         import it into <strong>Figma</strong>.
       </li>
       <li>
-        Remove any existing background. You should see only the glow/sparkle
-        objects on a transparent artboard.
+        Remove any existing background. You should see only the glow/sparkle
+        objects on a transparent artboard.
       </li>
       <li>
-        Add a <strong>black rectangle</strong> (<code>#000000</code>) behind
-        everything. Make sure it fully covers all the glow elements — no gaps
-        at the edges.
+        Add a <strong>black rectangle</strong> (<code>#000000</code>) behind
+        everything. Make sure it fully covers all the glow elements — no gaps
+        at the edges.
       </li>
       <li>
-        Select the black rectangle + all glow objects → export as <strong>PNG</strong>.
-        <br>In Figma: select the group → right panel → Export → PNG.
-        <br>In Illustrator: File → Export → Export As → PNG.
+        Select the black rectangle + all glow objects → export as <strong>PNG</strong>.
+        <br>In Figma: select the group → right panel → Export → PNG.
+        <br>In Illustrator: File → Export → Export As → PNG.
       </li>
       <li>
-        Drop the PNG into this tool. Download the result.
+        Drop the PNG into this tool. Download the result.
       </li>
       <li>
-        Paste the transparent PNG back into Figma. Done — no blending modes needed.
+        Paste the transparent PNG back into Figma. Done — no blending modes needed.
       </li>
     </ol>
 
     <div class="note">
-      <strong>Why the black rectangle?</strong>  Screen blending is relative — it
-      describes how a layer interacts with what's below it. Without a background, the
-      design tool doesn't know how to "bake" the effect into pixels. A pure black
-      background is the neutral element for Screen (black + anything = anything), so it
-      gives us a clean starting point for the conversion.
+      <strong>Why the black rectangle?</strong>  Screen blending is relative — it
+      describes how a layer interacts with what’s below it. Without a background, the
+      design tool doesn’t know how to “bake” the effect into pixels. A pure black
+      background is the neutral element for Screen (black + anything = anything), so it
+      gives us a clean starting point for the conversion.
     </div>
 
     <h3>Tips</h3>
     <ol>
       <li>
         The black background must be <strong>pure black</strong> <code>#000000</code>.
-        Dark gray won't work — any brightness in the background will be preserved as
-        semi-opaque white in the result.
+        Dark gray won’t work — any brightness in the background will be preserved as
+        semi-opaque white in the result.
       </li>
       <li>
         Works best with glow effects, sparkles, light streaks, bokeh, lens flares,
-        fire, and any additive light effects.
+        fire, and any additive light effects.
       </li>
       <li>
-        Everything runs locally in your browser. No files are uploaded anywhere.
+        Everything runs locally in your browser. No files are uploaded anywhere.
       </li>
     </ol>
 
   </div>
 </div>
 
-<p class="footer">Runs 100% in your browser · No uploads · No tracking</p>
+<p class="footer">Runs 100% in your browser · No uploads · No tracking</p>
 
 <script>
 /* ---- Drop zone ---- */
